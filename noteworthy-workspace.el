@@ -94,6 +94,27 @@ root in the pane, returning a buffer)."
                  function)
   :group 'noteworthy-workspace)
 
+(defcustom noteworthy-workspace-sync-ignore-regexp
+  (concat "\\`\\(?:output\\.pdf\\|[^/]+\\.pdf\\|build_settings\\.json"
+          "\\|_update_runner\\.py\\|extract_hierarchy\\.typ"
+          "\\|config/modules\\.json\\|templates/core/imports\\.typ"
+          "\\|\\(?:build\\|exports\\|templates/build\\|templates/systemconfig\\)/"
+          "\\|content/.*\\.pdf\\)"
+          "\\|\\.log\\'")
+  "Project-relative paths of a Noteworthy server's mirror the sync never uploads.
+What Noteworthy itself builds or generates on the local side: `output.pdf'
+and the other PDFs of the project root and of `content/', `build/' (also the
+preview cache and rendered pages), `exports/', the generated `imports.typ'
+and `modules.json', logs.  The CRDT state `.noteworthy-crdt/' and the other
+dot-directories are always skipped.  A directory is matched with a trailing
+slash."
+  :type 'regexp
+  :group 'noteworthy-workspace)
+
+(defun noteworthy-workspace-sync-ignored-p (_conn path)
+  "Non-nil if the mirror sync must not touch PATH of a Noteworthy project."
+  (string-match-p noteworthy-workspace-sync-ignore-regexp path))
+
 (defcustom noteworthy-workspace-layout-args '(:tree t)
   "Extra `emacs-collab-layout-build' arguments, over the defaults.
 The defaults are :tree, :terminal, :preview and :pdf as the other options
@@ -386,7 +407,8 @@ Return the emacs-collab connection."
   (prog1 (syncworthy-workspace-connect
           server :token token :force-select force-select :pdf pdf
           ;; Remembered mirrors of Noteworthy servers are under "noteworthy".
-          :service "noteworthy" :kind 'noteworthy)
+          :service "noteworthy" :kind 'noteworthy
+          :ignore #'noteworthy-workspace-sync-ignored-p)
     (noteworthy-workspace--install)))
 
 ;;;###autoload

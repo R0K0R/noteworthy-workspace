@@ -186,6 +186,39 @@
       (noteworthy-workspace--uninstall)
       (delete-directory base t))))
 
+(ert-deftest nws-test-sync-ignores-what-noteworthy-builds ()
+  (let ((conn (emacs-collab--make-conn)))
+    (setf (emacs-collab-conn-sync-ignore conn) #'noteworthy-workspace-sync-ignored-p)
+    (dolist (p '("output.pdf" "tutor.pdf" "build/" "build/render/book.pdf" "build/.preview_cache/a.svg"
+                 "templates/build/x" "exports/a.zip" "content/1/1.pdf" "templates/core/imports.typ"
+                 "config/modules.json" "build_settings.json" "module_debug.log"
+                 ".noteworthy-crdt/doc" ".noteworthy-layout" ".git/HEAD" "content/1/1.conflict.typ"))
+      (should (emacs-collab--sync-ignored-p conn p)))
+    (dolist (p '("content/1/1.typ" "config/hierarchy.json" "images/fig.png" "images/plot.pdf"
+                 "templates/core/parser.typ" "main.typ" "content/1/img.png" "notes.md"))
+      (should-not (emacs-collab--sync-ignored-p conn p)))))
+
+(ert-deftest nws-test-connect-sets-the-ignore-function ()
+  (let* ((base (nws-test--tmp))
+         (emacs-collab-mirror-state-file (expand-file-name "mirrors.eld" base))
+         (emacs-collab-mirror--table 'unloaded)
+         (syncworthy-workspace--sessions nil)
+         (noteworthy-workspace--sessions nil)
+         (made nil))
+    (unwind-protect
+        (cl-letf (((symbol-function 'read-directory-name)
+                   (lambda (&rest _) (file-name-as-directory (expand-file-name "m" base))))
+                  ((symbol-function 'syncworthy-workspace--bridge-argv) (lambda () '("true")))
+                  ((symbol-function 'syncworthy-workspace--lookup-token) (lambda (_) nil))
+                  ((symbol-function 'emacs-collab-connect)
+                   (lambda (&rest _) (setq made (emacs-collab--make-conn)))))
+          (noteworthy-connect "h.example:5")
+          (should (eq (emacs-collab-conn-sync-ignore made) #'noteworthy-workspace-sync-ignored-p)))
+      (setq syncworthy-workspace--sessions nil)
+      (syncworthy-workspace--uninstall)
+      (noteworthy-workspace--uninstall)
+      (delete-directory base t))))
+
 (ert-deftest nws-test-obsolete-aliases ()
   (should (eq (indirect-function 'noteworthy-syncworthy-connect) (indirect-function 'noteworthy-connect)))
   (should (eq (indirect-function 'noteworthy-workspace-connect) (indirect-function 'noteworthy-connect)))

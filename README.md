@@ -105,3 +105,7 @@ NWS_TEST_PROJECT=/copy/of/a/noteworthy/project \
 
 `test/noteworthy-workspace-live.el` needs a server on a scratch copy and the built
 bridge; see its header.
+
+## Server projects: what is synced
+
+The mirror sync of a Noteworthy server's project skips what Noteworthy builds locally: `output.pdf` and the other PDFs of the project root and `content/`, `build/` (preview cache, rendered pages), `exports/`, the generated `templates/core/imports.typ` and `config/modules.json`, logs, and the dot-directories (`.noteworthy-crdt/`). See `noteworthy-workspace-sync-ignore-regexp`; a figure PDF under `images/` is uploaded. It is set per connection by `noteworthy-connect`, so a plain Syncworthy session is unaffected.
